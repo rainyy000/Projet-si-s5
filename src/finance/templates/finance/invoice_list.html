@@ -1,0 +1,30 @@
+{% extends "finance/base.html" %}{% load finance_extras %}
+{% block title %}Invoices{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div><h1>Invoices</h1><div class="sub">{{ count }} invoice{{ count|pluralize }} match the filters</div></div>
+  <div class="noprint d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% export_url 'pdf' %}">Export PDF</a>
+    <button class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+  </div>
+</div>
+{% include "finance/_filters.html" %}
+<div class="panel">
+<div class="table-responsive"><table class="ledger">
+<thead><tr><th>Invoice</th><th>Student</th><th>Period</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead>
+<tbody>
+{% for inv in page %}<tr>
+  <td><a href="{% url 'finance:invoice_detail' inv.pk %}">{{ inv.invoice_number }}</a></td>
+  <td>{{ inv.student }}</td>
+  <td class="sub">{{ inv.schedule_line.period_start|date:"j M" }} – {{ inv.schedule_line.period_end|date:"j M Y" }}</td>
+  <td>{{ inv.due_date|date:"j M Y" }}</td>
+  <td>{% include "finance/_invoice_status.html" %}</td>
+  <td class="num">{{ inv.total_amount|gbp }}</td><td class="num">{{ inv.effective_paid|gbp }}</td>
+  <td class="num {% if inv.balance > 0 and inv.due_date < today %}bal-bad{% elif inv.balance == 0 %}bal-ok{% endif %}">{{ inv.balance|gbp }}</td>
+</tr>{% empty %}<tr><td colspan="8" class="sub py-4">No invoices match these filters.</td></tr>{% endfor %}
+</tbody>
+<tfoot><tr><td colspan="5">All {{ count }} matching invoice{{ count|pluralize }}</td><td class="num">{{ totals.total|gbp }}</td><td class="num">{{ totals.paid|gbp }}</td><td class="num">{{ totals.balance|gbp }}</td></tr></tfoot>
+</table></div>
+</div>
+{% include "finance/_pagination.html" %}
+{% endblock %}

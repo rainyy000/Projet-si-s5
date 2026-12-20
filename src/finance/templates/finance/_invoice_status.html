@@ -1,0 +1,1 @@
+{% load finance_extras %}<span class="pill {{ inv.invoice_status|status_class }}">{{ inv.get_invoice_status_display }}</span>{% if inv.balance > 0 and inv.due_date < today and inv.invoice_status != 'overdue' %} <span class="pill bad">Late</span>{% endif %}

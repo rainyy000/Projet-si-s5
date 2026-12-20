@@ -1,0 +1,40 @@
+{% extends "finance/base.html" %}{% load finance_extras %}
+{% block title %}Occupancy{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div><h1>Occupancy analysis</h1><div class="sub">Rate = occupied rooms ÷ usable rooms. Usable excludes rooms with an unavailability period.</div></div>
+  <button class="btn btn-outline-secondary noprint" onclick="window.print()">Print</button>
+</div>
+{% include "reporting/_filters.html" %}
+{% if snap %}
+<div class="strip mb-4">
+  <div><div class="big">{{ snap.rate }}%</div><div class="lab">Occupancy on {{ form.cleaned_data.on_date|date:"j M Y" }}</div></div>
+  <div><div class="big">{{ snap.usable }}</div><div class="lab">Usable rooms (of {{ snap.total }})</div></div>
+  <div><div class="big">{{ snap.occupied }}</div><div class="lab">Occupied</div></div>
+  <div><div class="big">{{ snap.reserved }}</div><div class="lab">Reserved (open offers)</div></div>
+  <div><div class="big">{{ snap.available }}</div><div class="lab">Available · {{ snap.unavailable }} unavailable</div></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-lg-7"><div class="panel h-100"><h2>Monthly occupancy rate ({{ group_label|lower }})</h2><canvas id="trend" height="140" role="img" aria-label="Monthly occupancy rate"></canvas>
+    <p class="small sub mt-2 mb-0">Monthly figures are room-days: occupied room-days ÷ usable room-days in the month.</p></div></div>
+  <div class="col-lg-5"><div class="panel h-100"><h2>Demand periods</h2>
+    <p class="mb-1"><strong>High demand</strong> (85% or more): {% if demand.high %}{{ demand.high|join:", " }}{% else %}none in this range{% endif %}</p>
+    <p class="mb-0"><strong>Low demand</strong> (50% or less): {% if demand.low %}{{ demand.low|join:", " }}{% else %}none in this range{% endif %}</p>
+  </div></div>
+</div>
+<div class="panel"><h2>On {{ form.cleaned_data.on_date|date:"j M Y" }}, {{ group_label|lower }}</h2>
+<div class="table-responsive"><table class="ledger"><thead><tr><th>Group</th><th class="num">Rooms</th><th class="num">Unavailable</th><th class="num">Usable</th><th class="num">Occupied</th><th class="num">Reserved</th><th class="num">Available</th><th class="num">Rate</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.label }}</td><td class="num">{{ r.total }}</td><td class="num">{{ r.unavailable }}</td><td class="num">{{ r.usable }}</td><td class="num">{{ r.occupied }}</td><td class="num">{{ r.reserved }}</td><td class="num">{{ r.available }}</td><td class="num"><strong>{{ r.rate }}%</strong></td></tr>
+{% empty %}<tr><td colspan="8" class="sub py-3">No rooms match these filters.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td>All selected</td><td class="num">{{ snap.total }}</td><td class="num">{{ snap.unavailable }}</td><td class="num">{{ snap.usable }}</td><td class="num">{{ snap.occupied }}</td><td class="num">{{ snap.reserved }}</td><td class="num">{{ snap.available }}</td><td class="num">{{ snap.rate }}%</td></tr></tfoot></table></div></div>
+{{ chart|json_script:"trend-data" }}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if snap %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const data = JSON.parse(document.getElementById('trend-data').textContent);
+const colours = ['#1f5f4a','#d9822b','#3a5ea8','#9d241a','#6b6f78','#8a5ab0'];
+data.datasets.forEach((d,i)=>{d.borderColor=colours[i%colours.length];d.backgroundColor=colours[i%colours.length];d.tension=.2;});
+new Chart(document.getElementById('trend'),{type:'line',data:data,options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'}}}}});
+</script>{% endif %}{% endblock %}

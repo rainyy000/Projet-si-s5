@@ -1,0 +1,83 @@
+{% load finance_extras %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Finance{% endblock %} · London Student Living</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root{--ink:#1d2433;--muted:#5b6472;--paper:#f3f4f6;--surface:#fff;--rule:#d5d9e0;--accent:#1f5f4a;
+--ok-bg:#dcefe6;--ok:#1b5a43;--warn-bg:#fbefcf;--warn:#7a4f00;--bad-bg:#fadedb;--bad:#9d241a;}
+body{font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.5}
+.topbar{background:var(--ink);color:#fff}
+.topbar .brand{font-weight:600;letter-spacing:.01em;color:#fff;text-decoration:none}
+.topbar .brand small{font-weight:400;opacity:.65;margin-left:.5rem}
+.topbar a.nav-l{color:#cfd5df;text-decoration:none;padding:.9rem .85rem;display:inline-block;border-bottom:3px solid transparent}
+.topbar a.nav-l:hover,.topbar a.nav-l.on{color:#fff;border-bottom-color:#7fcfae}
+.wrap{max-width:1180px;margin:0 auto;padding:0 1rem}
+h1{font-size:1.55rem;font-weight:600;margin:0}
+h2{font-size:1.05rem;font-weight:600;margin:0 0 .6rem}
+.sub{color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:1.1rem 1.25rem}
+table.ledger{width:100%;border-collapse:collapse;font-size:.94rem}
+table.ledger th{font-weight:600;text-align:left;border-bottom:2px solid var(--ink);padding:.5rem .6rem;white-space:nowrap}
+table.ledger td{border-bottom:1px solid var(--rule);padding:.5rem .6rem;vertical-align:top}
+table.ledger tr:hover td{background:#fafbfc}
+table.ledger tfoot td{border-top:3px double var(--ink);border-bottom:0;font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.num{text-align:right}
+.pill{display:inline-block;font-size:.78rem;font-weight:500;padding:.05rem .5rem;border-radius:99px;border:1px solid transparent}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.plain{background:#e8eaee;color:var(--muted)}
+.bal-bad{color:var(--bad);font-weight:600}.bal-ok{color:var(--ok)}
+.strip{display:flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--rule);border-radius:4px}
+.strip>div{flex:1 1 180px;padding:.9rem 1.25rem;border-right:1px solid var(--rule)}
+.strip>div:last-child{border-right:0}
+.strip .big{font-size:1.65rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.strip .lab{color:var(--muted);font-size:.85rem}
+.btn-ledger{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-ledger:hover{background:#174a39;border-color:#174a39;color:#fff}
+.form-label{font-size:.85rem;font-weight:500;margin-bottom:.2rem}
+dl.meta{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1.25rem;margin:0}
+dl.meta dt{font-weight:500;color:var(--muted)}dl.meta dd{margin:0}
+a{color:var(--accent)}
+.pagination .page-link{color:var(--accent)}
+:focus-visible{outline:3px solid #7fcfae;outline-offset:2px}
+@media print{.topbar,.noprint,.messages{display:none!important}body{background:#fff}.panel{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header class="topbar noprint">
+  <div class="wrap d-flex flex-wrap align-items-center justify-content-between">
+    <div class="d-flex flex-wrap align-items-center">
+      <a class="brand me-3 py-3" href="{% url 'finance:dashboard' %}">London Student Living<small>Finance</small></a>
+      {% if user.is_authenticated %}{% is_officer as officer %}{% can_report as rep %}
+        {% if officer %}
+        <nav aria-label="Finance">
+          <a class="nav-l {% if request.resolver_match.url_name == 'dashboard' %}on{% endif %}" href="{% url 'finance:dashboard' %}">Dashboard</a>
+          <a class="nav-l {% if 'invoice' in request.resolver_match.url_name %}on{% endif %}" href="{% url 'finance:invoice_list' %}">Invoices</a>
+          <a class="nav-l {% if 'payment' in request.resolver_match.url_name %}on{% endif %}" href="{% url 'finance:payment_list' %}">Payments</a>
+          <a class="nav-l {% if 'deposit' in request.resolver_match.url_name %}on{% endif %}" href="{% url 'finance:deposit_list' %}">Deposits</a>
+        </nav>
+        {% elif not rep %}<a class="nav-l on" href="{% url 'finance:my_invoices' %}">My invoices</a>{% endif %}
+        {% if rep %}<a class="nav-l {% if request.resolver_match.url_name == 'occupancy' %}on{% endif %}" href="{% url 'reporting:occupancy' %}">Occupancy</a>
+        <a class="nav-l {% if request.resolver_match.url_name == 'applications' %}on{% endif %}" href="{% url 'reporting:applications' %}">Applications</a>{% endif %}
+      {% endif %}
+    </div>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
+      <span class="me-2 small" style="opacity:.75">{{ user.get_username }}</span>
+      <button class="btn btn-sm btn-outline-light">Sign out</button>
+    </form>{% endif %}
+  </div>
+</header>
+<main class="wrap py-4">
+  {% if messages %}<div class="messages mb-3">{% for m in messages %}
+    <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} py-2 mb-2" role="alert">{{ m }}</div>{% endfor %}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

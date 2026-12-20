@@ -1,0 +1,10 @@
+{% extends "finance/base.html" %}{% load finance_extras %}
+{% block title %}My invoices{% endblock %}
+{% block content %}
+<div class="mb-3"><h1>My invoices</h1><div class="sub">{{ student }} · you currently owe <strong>{{ balance|gbp }}</strong></div></div>
+<div class="panel"><table class="ledger"><thead><tr><th>Invoice</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Balance</th><th></th></tr></thead><tbody>
+{% for inv in invoices %}<tr><td><a href="{% url 'finance:invoice_detail' inv.pk %}">{{ inv.invoice_number }}</a></td><td>{{ inv.due_date|date:"j M Y" }}</td>
+<td>{% include "finance/_invoice_status.html" %}</td><td class="num">{{ inv.total_amount|gbp }}</td><td class="num">{{ inv.balance|gbp }}</td>
+<td class="noprint"><a href="{% url 'finance:invoice_pdf' inv.pk %}">PDF</a></td></tr>
+{% empty %}<tr><td colspan="6" class="sub py-4">You have no invoices yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

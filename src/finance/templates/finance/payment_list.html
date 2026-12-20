@@ -1,0 +1,22 @@
+{% extends "finance/base.html" %}{% load finance_extras %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div><h1>Payment log</h1><div class="sub">{{ count }} payment{{ count|pluralize }} · {{ total|gbp }} effective</div></div>
+  <div class="noprint d-flex gap-2"><button class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+  <a class="btn btn-ledger" href="{% url 'finance:payment_create' %}">Record a payment</a></div>
+</div>
+{% include "finance/_filters.html" %}
+<div class="panel"><div class="table-responsive"><table class="ledger">
+<thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Method</th><th>Reference</th><th>Recorded by</th><th class="num">Amount</th><th class="num">Unallocated</th><th></th></tr></thead><tbody>
+{% for p in page %}<tr>
+  <td><a href="{% url 'finance:payment_detail' p.pk %}">{{ p.receipt.receipt_number }}</a></td>
+  <td>{{ p.payment_date|date:"j M Y" }}</td><td>{{ p.student }}</td><td>{{ p.get_payment_method_display }}</td>
+  <td class="sub">{{ p.reference|default:"–" }}</td><td class="sub">{{ p.recorded_by|default:"–" }}</td>
+  <td class="num">{{ p.amount|gbp }}</td><td class="num">{% if p.is_reversed %}–{% else %}{{ p.unallocated|gbp }}{% endif %}</td>
+  <td>{% if p.is_reversed %}<span class="pill bad">Reversed</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="9" class="sub py-4">No payments match these filters.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="6">Effective total of the {{ count }} matching payments</td><td class="num">{{ total|gbp }}</td><td colspan="2"></td></tr></tfoot>
+</table></div></div>
+{% include "finance/_pagination.html" %}
+{% endblock %}

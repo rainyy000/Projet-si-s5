@@ -1,0 +1,42 @@
+{% extends "finance/base.html" %}{% load finance_extras %}
+{% block title %}{{ p.receipt.receipt_number }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div><h1>{{ p.receipt.receipt_number }} {% if p.is_reversed %}<span class="pill bad align-middle">Reversed</span>{% endif %}</h1>
+  <div class="sub">{{ p.student }} · {{ p.payment_date|date:"j M Y" }}</div></div>
+  <div class="noprint"><a class="btn btn-outline-secondary" href="{% url 'finance:receipt_pdf' p.pk %}">Download receipt PDF</a></div>
+</div>
+<div class="row g-3">
+ <div class="col-lg-5"><div class="panel h-100"><h2>Payment</h2><dl class="meta">
+   <dt>Amount</dt><dd><strong>{{ p.amount|gbp }}</strong></dd>
+   <dt>Method</dt><dd>{{ p.get_payment_method_display }}</dd>
+   <dt>Reference</dt><dd>{{ p.reference|default:"–" }}</dd>
+   <dt>Recorded by</dt><dd>{{ p.recorded_by|default:"–" }}</dd>
+   <dt>Unallocated</dt><dd>{% if p.is_reversed %}–{% else %}{{ unallocated|gbp }}{% endif %}</dd>
+   {% if p.is_reversed %}<dt>Reversed</dt><dd>{{ p.reversal.reversed_at|date:"j M Y H:i" }} by {{ p.reversal.reversed_by|default:"–" }}</dd>
+   <dt>Reason</dt><dd>{{ p.reversal.reversal_reason }}</dd>{% endif %}
+ </dl></div></div>
+ <div class="col-lg-7"><div class="panel h-100"><h2>Allocated to</h2>
+   <table class="ledger"><thead><tr><th>Invoice</th><th>Allocated on</th><th class="num">Amount</th></tr></thead><tbody>
+   {% for a in allocations %}<tr><td><a href="{% url 'finance:invoice_detail' a.invoice.pk %}">{{ a.invoice.invoice_number }}</a></td><td>{{ a.allocated_at|date:"j M Y" }}</td><td class="num">{{ a.allocated_amount|gbp }}</td></tr>
+   {% empty %}<tr><td colspan="3" class="sub">Not allocated to any invoice yet.</td></tr>{% endfor %}</tbody></table>
+ </div></div>
+</div>
+{% if alloc_form %}
+<div class="panel mt-3 noprint"><h2>Allocate the remaining {{ unallocated|gbp }}</h2>
+{% if alloc_form.invoices %}
+<form method="post" action="{% url 'finance:payment_allocate' p.pk %}">{% csrf_token %}
+  <table class="ledger"><thead><tr><th>Invoice</th><th>Due</th><th class="num">Balance</th><th style="width:170px">Allocate</th></tr></thead><tbody>
+  {% for inv, field in alloc_form.rows %}<tr><td><a href="{% url 'finance:invoice_detail' inv.pk %}">{{ inv.invoice_number }}</a></td><td>{{ inv.due_date|date:"j M Y" }}</td><td class="num">{{ inv.balance|gbp }}</td>
+  <td><div class="input-group input-group-sm"><span class="input-group-text">£</span><input type="number" step="0.01" min="0.01" max="{{ inv.balance }}" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-control num" aria-label="Amount for {{ inv.invoice_number }}"></div></td></tr>{% endfor %}</tbody></table>
+  <button class="btn btn-ledger mt-3" {% if unallocated <= 0 %}disabled{% endif %}>Save allocation</button>
+  {% if unallocated <= 0 %}<span class="sub ms-2">This payment is fully allocated.</span>{% endif %}
+</form>
+{% else %}<p class="sub mb-0">{{ p.student }} has no unpaid invoices.</p>{% endif %}
+</div>
+<details class="panel mt-3 noprint"><summary class="fw-medium">Reverse this payment</summary>
+  <p class="sub small mt-2">Use this for a bounced transfer or a payment recorded in error. The payment and its allocations stay in the history; they simply stop counting towards balances.</p>
+  <form method="post" action="{% url 'finance:payment_reverse' p.pk %}">{% csrf_token %}{% include "finance/_fields.html" with form=reverse_form %}
+  <button class="btn btn-outline-danger">Reverse payment</button></form></details>
+{% endif %}
+{% endblock %}

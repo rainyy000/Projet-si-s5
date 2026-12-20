@@ -1,0 +1,40 @@
+{% extends "finance/base.html" %}{% load finance_extras %}
+{% block title %}{{ inv.invoice_number }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div><h1>{{ inv.invoice_number }}</h1><div class="sub">{% include "finance/_invoice_status.html" with inv=inv balance=balance %}</div></div>
+  <div class="noprint d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'finance:invoice_pdf' inv.pk %}">Download PDF</a>
+    {% if officer and balance > 0 %}<a class="btn btn-ledger" href="{% url 'finance:payment_create' %}?student={{ inv.student_id }}&amount={{ balance }}">Record a payment</a>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="panel h-100"><h2>Details</h2>
+    <dl class="meta">
+      <dt>Student</dt><dd>{{ inv.student }}</dd>
+      <dt>Period</dt><dd>{{ inv.schedule_line.period_start|date:"j M Y" }} – {{ inv.schedule_line.period_end|date:"j M Y" }}</dd>
+      <dt>Issued</dt><dd>{{ inv.issued_at|date:"j M Y" }}</dd>
+      <dt>Due</dt><dd>{{ inv.due_date|date:"j M Y" }}</dd>
+      <dt>Total</dt><dd>{{ inv.total_amount|gbp }}</dd>
+      <dt>Paid</dt><dd>{{ paid|gbp }}</dd>
+      <dt>Balance</dt><dd class="{% if balance > 0 and inv.due_date < today %}bal-bad{% endif %}"><strong>{{ balance|gbp }}</strong></dd>
+    </dl>
+    <p class="sub small mt-3 mb-0">The security deposit is kept in its own ledger and never appears here.</p>
+  </div></div>
+  <div class="col-lg-7"><div class="panel h-100"><h2>Charges</h2>
+    <table class="ledger"><thead><tr><th>Description</th><th></th><th class="num">Amount</th></tr></thead><tbody>
+    {% for l in lines %}<tr><td>{{ l.line_label }}</td><td class="sub">{% if l.charged_separately %}Charged separately{% else %}Included{% endif %}</td><td class="num">{{ l.line_amount|gbp }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="2">Total</td><td class="num">{{ inv.total_amount|gbp }}</td></tr></tfoot></table>
+  </div></div>
+</div>
+<div class="panel mt-3"><h2>Payments applied</h2>
+  <table class="ledger"><thead><tr><th>Date</th><th>Receipt</th><th>Method</th><th></th><th class="num">Allocated</th></tr></thead><tbody>
+  {% for a in allocations %}<tr>
+    <td>{{ a.payment.payment_date|date:"j M Y" }}</td>
+    <td>{% if officer %}<a href="{% url 'finance:payment_detail' a.payment.pk %}">{{ a.payment.receipt.receipt_number }}</a>{% else %}{{ a.payment.receipt.receipt_number }}{% endif %}</td>
+    <td>{{ a.payment.get_payment_method_display }}</td>
+    <td>{% if a.payment.is_reversed %}<span class="pill bad">Reversed – not counted</span>{% endif %}</td>
+    <td class="num">{{ a.allocated_amount|gbp }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="sub">No payment has been allocated to this invoice yet.</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endblock %}

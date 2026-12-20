@@ -1,0 +1,12 @@
+{% extends "finance/base.html" %}
+{% block title %}Record a payment{% endblock %}
+{% block content %}
+<div class="mb-3"><h1>Record a payment</h1><div class="sub">A receipt is created automatically. Nothing recorded here can be deleted, only reversed.</div></div>
+<div class="row"><div class="col-lg-6"><form method="post" class="panel">{% csrf_token %}
+  {% include "finance/_fields.html" %}
+  <div class="d-flex gap-2"><button class="btn btn-ledger">Record payment</button><a class="btn btn-outline-secondary" href="{% url 'finance:payment_list' %}">Cancel</a></div>
+</form></div>
+<div class="col-lg-5 mt-3 mt-lg-0"><div class="panel sub small"><h2 class="text-body">How allocation works</h2>
+A payment can be spent on several invoices, and an invoice can be paid by several payments. With automatic allocation the money goes to the oldest due invoice first. Anything left over stays as credit on the payment, and you can allocate it by hand from the payment page.
+The security deposit is <strong>not</strong> recorded here; use the Deposits section.</div></div></div>
+{% endblock %}

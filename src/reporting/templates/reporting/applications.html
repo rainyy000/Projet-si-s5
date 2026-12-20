@@ -1,0 +1,45 @@
+{% extends "finance/base.html" %}{% load finance_extras %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div><h1>Application and booking analysis</h1><div class="sub">Conversion = complete applications that became a confirmed booking ÷ complete applications.</div></div>
+  <button class="btn btn-outline-secondary noprint" onclick="window.print()">Print</button>
+</div>
+{% include "reporting/_filters.html" %}
+{% if counts %}
+<div class="strip mb-4">
+  <div><div class="big">{{ counts.received }}</div><div class="lab">Received</div></div>
+  <div><div class="big">{{ counts.accepted }}</div><div class="lab">Accepted</div></div>
+  <div><div class="big">{{ counts.rejected }}</div><div class="lab">Rejected</div></div>
+  <div><div class="big">{{ counts.wait_listed }}</div><div class="lab">Wait-listed</div></div>
+  <div><div class="big">{{ conv.rate }}%</div><div class="lab">Conversion ({{ conv.converted }} of {{ conv.complete }} complete)</div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="panel h-100"><h2>Applications by status</h2><canvas id="st" height="150" role="img" aria-label="Applications by status"></canvas></div></div>
+  <div class="col-lg-6"><div class="panel h-100"><h2>Received and accepted per month</h2><canvas id="tr" height="150" role="img" aria-label="Applications per month"></canvas></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="panel h-100"><h2>By borough</h2><canvas id="d-borough" height="200"></canvas>
+    <table class="ledger mt-2"><tbody>{% for l,n in dist.borough %}<tr><td>{{ l }}</td><td class="num">{{ n }}</td></tr>{% empty %}<tr><td class="sub">No data</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-4"><div class="panel h-100"><h2>By residence</h2><canvas id="d-residence" height="200"></canvas>
+    <table class="ledger mt-2"><tbody>{% for l,n in dist.residence %}<tr><td>{{ l }}</td><td class="num">{{ n }}</td></tr>{% empty %}<tr><td class="sub">No data</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-4"><div class="panel h-100"><h2>By accommodation type</h2><canvas id="d-type" height="200"></canvas>
+    <table class="ledger mt-2"><tbody>{% for l,n in dist.type %}<tr><td>{{ l }}</td><td class="num">{{ n }}</td></tr>{% empty %}<tr><td class="sub">No data</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{{ status_chart|json_script:"st-data" }}{{ trend|json_script:"tr-data" }}{{ dist_charts|json_script:"dist-data" }}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if counts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const J = id => JSON.parse(document.getElementById(id).textContent);
+const st = J('st-data'), tr = J('tr-data'), dd = J('dist-data');
+st.datasets[0].backgroundColor = '#1f5f4a';
+new Chart(document.getElementById('st'),{type:'bar',data:st,options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+tr.datasets[0].backgroundColor='#c9ced6'; tr.datasets[1].backgroundColor='#1f5f4a';
+new Chart(document.getElementById('tr'),{type:'bar',data:tr,options:{plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+for (const k of ['borough','residence','type']) {
+  dd[k].datasets[0].backgroundColor = '#1f5f4a';
+  new Chart(document.getElementById('d-'+k),{type:'bar',data:dd[k],options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
+}
+</script>{% endif %}{% endblock %}

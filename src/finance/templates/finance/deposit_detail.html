@@ -1,0 +1,30 @@
+{% extends "finance/base.html" %}{% load finance_extras %}
+{% block title %}Deposit{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div><h1>Deposit · {{ d.agreement.student }}</h1><div class="sub">{{ d.agreement.unit }} · <span class="pill {{ d.deposit_status|status_class }}">{{ d.get_deposit_status_display }}</span></div></div>
+</div>
+<div class="strip mb-3">
+  <div><div class="big">{{ d.deposit_amount|gbp }}</div><div class="lab">Deposit</div></div>
+  <div><div class="big">{{ deducted|gbp }}</div><div class="lab">Justified deductions</div></div>
+  <div><div class="big">{% if refund %}{{ refund.refund_amount|gbp }}{% else %}{{ suggested|gbp }}{% endif %}</div><div class="lab">{% if refund %}Refunded on {{ refund.refund_date|date:"j M Y" }}{% else %}To refund if nothing more is deducted{% endif %}</div></div>
+</div>
+<div class="row g-3">
+ <div class="col-lg-7"><div class="panel h-100"><h2>Deductions</h2>
+  <table class="ledger"><thead><tr><th>Reason</th><th>Inspection item</th><th class="num">Amount</th></tr></thead><tbody>
+  {% for x in deductions %}<tr><td>{{ x.deduction_reason }}</td><td class="sub">{{ x.inspection_item|default:"–" }}</td><td class="num">{{ x.deduction_amount|gbp }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="sub">No deductions.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="2">Total deducted</td><td class="num">{{ deducted|gbp }}</td></tr></tfoot></table>
+  {% if owed > 0 %}<p class="small mt-3 mb-0 bal-bad">Rent still owed on this agreement: {{ owed|gbp }}. Add it as a deduction if it should be taken from the deposit.</p>{% endif %}
+ </div></div>
+ <div class="col-lg-5">
+  {% if d.deposit_status == 'pending' %}
+  <form method="post" action="{% url 'finance:deposit_receive' d.pk %}" class="panel mb-3">{% csrf_token %}<h2>Mark as received</h2>{% include "finance/_fields.html" with form=receive_form %}<button class="btn btn-ledger">Mark received</button></form>
+  {% elif d.deposit_status == 'held' %}
+  <form method="post" action="{% url 'finance:deposit_deduct' d.pk %}" class="panel mb-3">{% csrf_token %}<h2>Add a deduction</h2>{% include "finance/_fields.html" with form=deduction_form %}<button class="btn btn-outline-secondary">Add deduction</button></form>
+  <form method="post" action="{% url 'finance:deposit_close' d.pk %}" class="panel">{% csrf_token %}<h2>Close and refund</h2>
+    <p class="sub small">Refund plus deductions must equal {{ d.deposit_amount|gbp }} exactly.</p>{% include "finance/_fields.html" with form=close_form %}<button class="btn btn-ledger">Close deposit</button></form>
+  {% else %}<div class="panel"><h2>Closed</h2><p class="mb-0">Refunded {{ refund.refund_amount|gbp }} on {{ refund.refund_date|date:"j M Y" }}{% if refund.decided_by %} (decided by {{ refund.decided_by }}){% endif %}. No further changes are possible.</p></div>{% endif %}
+ </div>
+</div>
+{% endblock %}

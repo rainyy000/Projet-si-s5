@@ -1,0 +1,6 @@
+<form method="get" class="panel mb-3 noprint">
+  <div class="row g-2 align-items-end">
+    {% for f in form %}<div class="col-6 col-md-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+    <div class="col-12 col-md-auto d-flex gap-2"><button class="btn btn-ledger">Filter</button><a class="btn btn-outline-secondary" href="{{ request.path }}">Reset</a></div>
+  </div>
+</form>

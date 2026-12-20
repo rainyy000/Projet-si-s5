@@ -1,0 +1,7 @@
+{% extends "finance/base.html" %}
+{% block title %}Record a deposit{% endblock %}
+{% block content %}
+<div class="mb-3"><h1>Record a security deposit</h1><div class="sub">This opens an entry in the deposit ledger. It does not create a payment or an invoice.</div></div>
+<div class="row"><div class="col-lg-6"><form method="post" class="panel">{% csrf_token %}{% include "finance/_fields.html" %}
+<div class="d-flex gap-2"><button class="btn btn-ledger">Save deposit</button><a class="btn btn-outline-secondary" href="{% url 'finance:deposit_list' %}">Cancel</a></div></form></div></div>
+{% endblock %}
