@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Accommodation Units</title>
+</head>
+<body>
+    <h1>Accommodation Units</h1>
+    <a href="{% url 'add_accommodation_unit' %}">Add New Accommodation</a>
+    <ul>
+        {% for unit in units %}
+            <li>
+                <strong>{{ unit.name }}</strong> - {{ unit.code }}
+                <a href="{% url 'edit_accommodation_unit' unit.pk %}">Edit</a>
+                <a href="{% url 'delete_accommodation_unit' unit.pk %}">Delete</a>
+            </li>
+        {% empty %}
+              <li>No accommodation units available yet.</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>
