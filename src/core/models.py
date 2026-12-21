@@ -14,21 +14,30 @@ class Residence(models.Model):
     status = models.CharField(max_length=30)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True)
+    def __str__(self):
+        return self.name
+
 
 class Building(models.Model):
     residence = models.ForeignKey(Residence, on_delete=models.CASCADE, related_name='buildings')
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
+    def __str__(self):
+        return self.name
 
 class Floor(models.Model):
     building = models.ForeignKey(Building, on_delete=models.CASCADE, related_name='floors')
     number = models.IntegerField()
     description = models.TextField(blank=True)
+    def __str__(self):
+        return f"Floor {self.number}"
 
 class Flat(models.Model):
     floor = models.ForeignKey(Floor, on_delete=models.CASCADE, related_name='flats')
     number = models.CharField(max_length=10)
     description = models.TextField(blank=True)
+    def __str__(self):
+        return f"Flat {self.number}"
 
 class AccommodationType(models.Model):
     name = models.CharField(max_length=100, choices=[
@@ -43,6 +52,8 @@ class AccommodationType(models.Model):
     private_bathroom = models.BooleanField(default=False)
     furnished = models.BooleanField(default=False)
     accessible = models.BooleanField(default=False)
+    def __str__(self):
+        return self.name
 
 
 class AccommodationUnit(models.Model):
@@ -70,11 +81,16 @@ class AccommodationUnit(models.Model):
     default='AVAILABLE'
      )
     available_from = models.DateField(blank=True, null=True)
+    def __str__(self):
+        return self.name
 
 class AccommodationPhoto(models.Model):
     accommodation_unit = models.ForeignKey(AccommodationUnit, on_delete=models.CASCADE, related_name='photos')
     photo = models.ImageField(upload_to='accommodation_photos/')
     description = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"Photo for {self.accommodation_unit.name}"
 
 class Facility(models.Model):
     name = models.CharField(max_length=100)
@@ -85,10 +101,16 @@ class Facility(models.Model):
     accommodation_units = models.ManyToManyField(AccommodationUnit, related_name='facilities', blank=True)
     accommodation_types = models.ManyToManyField(AccommodationType, related_name='facilities', blank=True)
 
+    def __str__(self):
+        return self.name
+
 class SharedFacility(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
     residence = models.ForeignKey(Residence, on_delete=models.CASCADE, related_name='shared_facilities')
+
+    def __str__(self):
+        return self.name
 
 class Rate(models.Model):
     residence = models.ForeignKey(Residence, on_delete=models.CASCADE, related_name='rates')
@@ -105,6 +127,8 @@ class Rate(models.Model):
     included_bills = models.TextField(blank=True)
     discount_percentage = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
     discount_conditions = models.TextField(blank=True)
+    def __str__(self):
+        return f"{self.accommodation_type.name} - {self.amount} ({self.period}) from {self.start_date} to {self.end_date if self.end_date else 'present'}"
 
 class UnitStatusHistory(models.Model):
     accommodation_unit = models.ForeignKey(AccommodationUnit, on_delete=models.CASCADE, related_name='status_history')
@@ -121,9 +145,13 @@ class UnitStatusHistory(models.Model):
     )
     start_date = models.DateField()
     end_date = models.DateField(blank=True, null=True)
+    def __str__(self):
+        return f"{self.accommodation_unit.name} - {self.status} from {self.start_date} to {self.end_date if self.end_date else 'present'}"
 
 class UnavailabilityPeriod(models.Model):
     accommodation_unit = models.ForeignKey(AccommodationUnit, on_delete=models.CASCADE, related_name='unavailability_periods')
     start_date = models.DateField()
     end_date = models.DateField()
     reason = models.TextField(blank=True)
+    def __str__(self):
+        return f"Unavailability from {self.start_date} to {self.end_date} for {self.accommodation_unit.name}"
